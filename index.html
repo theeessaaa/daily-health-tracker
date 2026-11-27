@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Health Tracker</title>
+<meta name="theme-color" content="#0d5c7a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Health">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, encouraging personal health log; clear numbers, short nudges
+   IDEA: the label on a water tumbler plus a pocket health diary
+   PICTURE: the 20 oz tumbler filling up toward today's fluid goal
+   COLOUR and TYPE: lagoon-blue band, white panels, coral for junk, leaf green for healthy food; Sora + Inter
+   LAYOUT: band with tumbler + today's numbers, then tabs; single column cards that stack on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f7f9,#0b1a20);--card:light-dark(#ffffff,#122830);--ink:light-dark(#10262e,#e6f1f4);--mute:light-dark(#5a6f77,#93aab2);
+--line:light-dark(#dce8ec,#21414c);--band:light-dark(#0d5c7a,#08394c);--bandInk:#f2fbff;--water:#38b6e8;--water2:#1d8fc4;
+--coral:light-dark(#e2553a,#ff7a5c);--leaf:light-dark(#2b8a3e,#5fcf75);--amber:light-dark(#b7791f,#f0b44c);--soft:light-dark(#e8f3f7,#17323c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:22px}h3{font-size:17px}
+.band{background:var(--band);color:var(--bandInk);padding:clamp(20px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:clamp(16px,4vw,40px);align-items:center}
+.tumbler{width:150px;height:250px}
+.dnav{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.dnav button{background:rgba(255,255,255,.12);color:inherit;border:1px solid rgba(255,255,255,.25)}
+.big{font-family:Sora;font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1}
+.big small{font-size:18px;font-weight:500;opacity:.8}
+.pill{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;font-size:14px;background:rgba(255,255,255,.16)}
+.qa{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.qa button{background:#fff;color:#0d5c7a;border:0;font-weight:600}
+.qa button.alt{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.sync{font-size:13px;opacity:.75;margin-top:10px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+nav.tabs button{flex:none;background:none;border:0;color:var(--mute);font-weight:600}
+nav.tabs button[aria-selected=true]{background:var(--band);color:#fff}
+main{padding:20px max(5vw,16px) 80px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card>h3{margin-bottom:10px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:12px}
+button{cursor:pointer;padding:0 16px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+button.pri{background:var(--band);color:#fff;border:0;font-weight:600}
+select,input{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;width:100%}
+label{font-size:14px;color:var(--mute);display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:38px;font-size:14px;padding:0 12px}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.list li .n{flex:1}.list li .t{color:var(--mute);font-size:14px;white-space:nowrap}
+.x{min-height:36px;width:36px;padding:0;background:none;border:0;color:var(--mute);font-size:20px}
+.bar{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--water2)}
+.ctr{display:flex;align-items:center;gap:14px}.ctr .v{font-family:Sora;font-size:44px;font-weight:700;min-width:60px;text-align:center}
+.ctr button{width:52px;font-size:24px;padding:0}
+.note{padding:12px 14px;border-radius:12px;background:var(--soft);margin-top:10px;font-size:15px}
+.note.warn{background:color-mix(in srgb,var(--coral) 14%,transparent);border-left:4px solid var(--coral)}
+.note.ok{background:color-mix(in srgb,var(--leaf) 14%,transparent);border-left:4px solid var(--leaf)}
+.note.mid{background:color-mix(in srgb,var(--amber) 16%,transparent);border-left:4px solid var(--amber)}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.tag.good{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 14%,transparent)}
+.tag.ok{color:var(--amber);background:color-mix(in srgb,var(--amber) 16%,transparent)}
+.tag.bad{color:var(--coral);background:color-mix(in srgb,var(--coral) 14%,transparent)}
+.mute{color:var(--mute);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font-family:Sora;font-size:28px;line-height:1.1;white-space:nowrap}
+.tile span{font-size:13px;color:var(--mute)}
+.cols{display:flex;align-items:flex-end;gap:3px;height:180px;padding-top:8px;border-bottom:1px solid var(--line)}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;align-items:center}
+.cols i{display:block;width:100%;max-width:34px;border-radius:6px 6px 0 0;background:var(--water2);min-height:2px}
+.xl{display:flex;gap:3px}.xl span{flex:1;text-align:center;font-size:11px;color:var(--mute);white-space:nowrap;overflow:visible;width:0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal div{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-size:13px;background:var(--soft)}
+.cal .h{background:none;aspect-ratio:auto;color:var(--mute);font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--card)}.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+.mrow{display:grid;grid-template-columns:90px minmax(0,1fr) 54px;gap:10px;align-items:center;padding:6px 0}
+.mrow.worst b{color:var(--coral)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));z-index:20;display:none}
+#toast .card{box-shadow:0 10px 30px rgba(0,0,0,.25);border-left:5px solid var(--amber)}
+.ring{font-family:Sora;font-size:clamp(36px,7vw,52px);font-weight:700;line-height:1}
+[hidden]{display:none!important}
+@media(max-width:600px){.list li{flex-wrap:wrap;gap:4px 10px}.list li .n{flex:1 1 calc(100% - 50px)}.list li .t{margin-left:auto}.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.qa,.dnav{justify-content:center}.tumbler{width:120px;height:200px}}
+@media(prefers-reduced-motion:reduce){.wave{animation:none!important}}
+@keyframes wv{to{transform:translateX(-60px)}}
+.wave{animation:wv 3s linear infinite}
+</style></head><body>
+
+<header class="band"><div class="wrap hero">
+  <svg class="tumbler" viewBox="0 0 120 200" role="img" aria-label="Tumbler showing fluid progress">
+    <defs><clipPath id="cup"><path d="M22 34 L98 34 L90 190 Q60 196 30 190 Z"/></clipPath></defs>
+    <rect x="44" y="0" width="7" height="40" rx="3" fill="#ffd3c7" transform="rotate(12 47 20)"/>
+    <path d="M22 34 L98 34 L90 190 Q60 196 30 190 Z" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.7)" stroke-width="3"/>
+    <g clip-path="url(#cup)"><g id="wl" transform="translate(0,190)">
+      <path class="wave" d="M0 6 q15 -8 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V220 H0Z" fill="#38b6e8"/>
+      <rect x="0" y="10" width="200" height="220" fill="#38b6e8"/>
+    </g></g>
+    <rect x="16" y="24" width="88" height="12" rx="5" fill="#f2fbff"/>
+    <g stroke="rgba(255,255,255,.55)" stroke-width="2"><path d="M86 73h8M84 112h8M82 151h8"/></g>
+    <path d="M32 50 L36 170" stroke="rgba(255,255,255,.35)" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <div>
+    <div class="dnav"><button id="prev" aria-label="Previous day">‹</button><h1 id="dTitle">Today</h1><button id="next" aria-label="Next day">›</button><button id="today">Today</button></div>
+    <div class="big" id="flBig">0 <small>ml</small></div>
+    <div style="margin-top:8px"><span class="pill" id="flPill">Let's start drinking</span> <span class="mute" id="flSub" style="color:#cfe9f3"></span></div>
+    <div class="qa" id="qa"></div>
+    <div class="sync" id="sync">Saved on this device · works offline</div>
+  </div>
+</div></header>
+
+<nav class="tabs"><div class="wrap" role="tablist">
+  <button role="tab" data-t="drinks">Drinks &amp; snacks</button><button role="tab" data-t="meals">Meals</button>
+  <button role="tab" data-t="fast">Fasting</button><button role="tab" data-t="dash">Dashboard</button><button role="tab" data-t="set">Settings</button>
+</div></nav>
+
+<main class="wrap">
+<section id="drinks" class="grid">
+  <div class="card"><h3>Other drinks</h3><p class="mute" style="margin:0 0 8px">All count toward your fluids. Coffee, tea and Refreshers add caffeine; Refreshers, milk tea, soda and juice count as a sweet too. For a different size, use Custom amount below.</p><div class="chips" id="otherDr"></div>
+    <div class="row" style="margin-top:12px"><div><label for="cMl">Custom amount (ml)</label><input id="cMl" type="number" inputmode="numeric" min="1" placeholder="e.g. 300"></div><div><label for="cK">Drink</label><select id="cK"></select></div><button class="pri" id="cAdd" style="flex:0 0 auto">Add</button></div>
+  </div>
+  <div class="card"><h3>Coffee check</h3><div id="cafBox"></div></div>
+  <div class="card"><h3>Today's drinks</h3><ul class="list" id="drList"></ul></div>
+  <div class="card"><h3>Chips</h3><div class="ctr"><button id="chM" aria-label="Remove a pack">−</button><div class="v" id="chV">0</div><button id="chP" aria-label="Add a pack">+</button><span class="mute">packs today</span></div><div id="chNote"></div></div>
+  <div class="card"><h3>Sweets</h3><div class="ctr"><button id="swM" aria-label="Remove a sweet">−</button><div class="v" id="swV">0</div><button id="swP" aria-label="Add a sweet">+</button><span class="mute">servings today</span></div><p class="mute" style="margin:6px 0 0">Chocolate, candy, cake, ice cream, pastries.</p><div id="swNote"></div></div>
+</section>
+
+<section id="meals" class="grid" hidden>
+  <div style="display:grid;gap:16px;align-content:start"><div class="card"><h3>Calories today</h3><div class="big" style="font-size:40px" id="kBig">0</div><div class="mute" id="kSub"></div><div class="bar" style="margin-top:10px"><i id="kBar"></i></div><div id="kNote"></div><div id="qNote"></div>
+    <button id="aiDay" style="margin-top:12px" hidden>Review my day with Claude</button><div id="aiDayOut"></div></div>
+  <div class="card"><h3>What you ate</h3><div id="fList"></div></div></div>
+  <div class="card" style="align-self:start"><h3>Add food</h3>
+    <div class="row"><div><label for="fMeal">Meal</label><select id="fMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></div><div><label for="fAt">Time</label><input id="fAt" type="time"></div></div>
+    <div style="margin-top:8px"><label for="fName">What did you eat?</label><input id="fName" list="foodDl" placeholder="e.g. chicken adobo with rice"></div>
+    <div class="row" style="margin-top:8px"><div><label for="fKcal">Calories (kcal)</label><input id="fKcal" type="number" inputmode="numeric" min="0"></div><div><label for="fRate">Healthy?</label><select id="fRate"><option value="good">Healthy</option><option value="ok">In moderation</option><option value="bad">Unhealthy</option></select></div></div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="fAdd">Add food</button><button id="aiEst" hidden>Estimate with Claude</button></div>
+    <div id="estOut"></div>
+    <p class="mute" style="margin:14px 0 6px">Quick picks (approx. kcal) — tap to add:</p><div class="chips" id="quick"></div>
+    <datalist id="foodDl"></datalist>
+  </div>
+</section>
+
+<section id="fast" class="grid" hidden>
+  <div class="card"><h3 id="fsHead">Fasting</h3><div class="ring" id="fsBig">—</div><div class="mute" id="fsSub"></div><div class="bar" style="margin-top:12px"><i id="fsBar" style="background:var(--leaf)"></i></div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="fsBtn">Start fast</button></div>
+    <div class="row" style="margin-top:8px"><div><label for="fsStartAt">Started earlier? Set start time</label><input id="fsStartAt" type="datetime-local"></div><button id="fsSetStart" style="flex:0 0 auto">Set</button></div>
+  </div>
+  <div class="card"><h3>When to eat</h3><div id="winBox"></div></div>
+  <div class="card"><h3>Fasts</h3><div class="tiles" id="fsTiles"></div>
+    <p class="mute" style="margin:12px 0 4px">Log a past fast</p>
+    <div class="row"><div><label for="pfS">Start</label><input id="pfS" type="datetime-local"></div><div><label for="pfE">End</label><input id="pfE" type="datetime-local"></div><button id="pfAdd" style="flex:0 0 auto">Add</button></div>
+    <ul class="list" id="fsList"></ul></div>
+</section>
+
+<section id="dash" hidden>
+  <div class="row" style="align-items:center;margin-bottom:14px"><h2 id="dhTitle" style="flex:2 1 260px">This week</h2><div class="seg" style="flex:0 0 auto" id="per"><button data-p="day">Day</button><button data-p="week">Week</button><button data-p="month">Month</button></div></div>
+  <div class="note" id="verdict"></div>
+  <div class="tiles" id="dTiles" style="margin-top:14px"></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><h3 id="chTitle">Daily score</h3><div id="chart"></div><p class="mute" style="margin:8px 0 0">Score out of 100: fluids 30 · calories 20 · food quality 10 · junk 20 · fasting 20.</p></div>
+    <div class="card"><h3>Junk food calendar</h3><div id="cal"></div><p class="mute" style="margin:8px 0 0">Number = chips + sweets that day. Darker = more.</p></div>
+    <div class="card"><h3>Month by month</h3><div id="months"></div></div>
+  </div>
+</section>
+
+<section id="set" class="grid" hidden>
+  <div class="card"><h3>Containers &amp; fluid goal</h3>
+    <div class="row"><div><label for="sMug">Mug size (oz)</label><input id="sMug" type="number" step="0.5" min="1"></div><div><label for="sTum">Tumbler size (oz)</label><input id="sTum" type="number" step="0.5" min="1"></div></div>
+    <div style="margin-top:8px"><label for="sGoal">Daily fluid goal (ml)</label><input id="sGoal" type="number" step="50" min="500"></div>
+    <p class="mute">Guide: about 2,000 ml a day from drinks for adult women and 2,500 ml for men (European Food Safety Authority); more if it's hot or you work out.</p></div>
+  <div class="card"><h3>Calorie deficit</h3>
+    <div class="row"><div><label for="sSex">Sex</label><select id="sSex"><option value="f">Female</option><option value="m">Male</option></select></div><div><label for="sAge">Age</label><input id="sAge" type="number"></div></div>
+    <div class="row" style="margin-top:8px"><div><label for="sHt">Height (cm)</label><input id="sHt" type="number"></div><div><label for="sWt">Weight (kg)</label><input id="sWt" type="number" step="0.1"></div></div>
+    <div style="margin-top:8px"><label for="sAct">Activity</label><select id="sAct"><option value="1.2">Mostly sitting</option><option value="1.375">Light exercise 1–3×/week</option><option value="1.55">Moderate 3–5×/week</option><option value="1.725">Hard 6–7×/week</option></select></div>
+    <div class="row" style="margin-top:8px"><div><label for="sTdee">Maintenance (kcal/day)</label><input id="sTdee" type="number" step="10"></div><button id="sCalc" style="flex:0 0 auto">Calculate</button></div>
+    <div style="margin-top:8px"><label for="sDef">Deficit</label><select id="sDef"><option value="250">Gentle −250 kcal</option><option value="500">Standard −500 kcal</option><option value="750">Aggressive −750 kcal</option></select></div>
+    <div class="note" id="sTarget"></div></div>
+  <div class="card"><h3>Fasting plan</h3>
+    <div class="row"><div><label for="sFh">Fasting hours</label><select id="sFh"><option value="12">12:12</option><option value="14">14:10</option><option value="16">16:8</option><option value="18">18:6</option><option value="20">20:4</option></select></div><div><label for="sWs">Eating window starts</label><input id="sWs" type="time"></div></div></div>
+  <div class="card"><h3>Junk food limits</h3>
+    <div class="row"><div><label for="sCw">Chips packs / week</label><input id="sCw" type="number" min="0"></div><div><label for="sSw">Sweets / week</label><input id="sSw" type="number" min="0"></div></div>
+    <div class="row" style="margin-top:8px"><div><label for="sCk">kcal per chips pack</label><input id="sCk" type="number"></div><div><label for="sSk">kcal per sweet</label><input id="sSk" type="number"></div></div>
+    <p class="mute">Chips and sweets are added to your daily calories using these numbers.</p></div>
+  <div class="card"><h3>Backup &amp; restore</h3>
+    <p class="mute" style="margin-top:0">Your data lives only on this device. Download a backup now and then, and use it to move your data to another phone, tablet or computer.</p>
+    <div class="row"><button class="pri" id="bkOut">Download backup</button><label for="bkIn" style="flex:1 1 120px"><span class="sr" style="display:none">Restore</span><input id="bkIn" type="file" accept="application/json,.json" style="padding:9px 12px"></label></div>
+    <div id="bkMsg"></div>
+    <p class="mute" style="margin:12px 0 0">Daily Health Tracker v1.0.0</p></div>
+</section>
+</main>
+
+<div id="toast"><div class="card"><div class="row" style="align-items:start;flex-wrap:nowrap"><div style="flex:1 1 auto"><h3 id="tH"></h3><div id="tB" style="margin-top:6px"></div></div><button class="x" id="tX" aria-label="Close" style="flex:0 0 auto">×</button></div></div></div>
+
+<script>
+{
+const OZ=29.5735, $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>{const z=new Date(d);return z.getFullYear()+'-'+pad(z.getMonth()+1)+'-'+pad(z.getDate())};
+const fromKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(k,n)=>{const d=fromKey(k);d.setDate(d.getDate()+n);return key(d)};
+const weekKeys=k=>{const d=fromKey(k),m=addDays(k,-((d.getDay()+6)%7));return [...Array(7)].map((_,i)=>addDays(m,i))};
+const monthKeys=k=>{const d=fromKey(k),n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return [...Array(n)].map((_,i)=>key(new Date(d.getFullYear(),d.getMonth(),i+1)))};
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const hm2m=s=>{const [h,m]=(s||'0:0').split(':').map(Number);return h*60+m};
+const m2hm=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+pad(mm)+(h<12?' AM':' PM')};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const dur=ms=>{const t=Math.max(0,Math.round(ms/60000));return Math.floor(t/60)+'h '+pad(t%60)+'m'};
+const toLocalInput=d=>{const z=new Date(d);return key(z)+'T'+pad(z.getHours())+':'+pad(z.getMinutes())};
+
+const DEF={mugOz:12,tumOz:20,goalMl:2000,sex:'f',age:28,ht:158,wt:60,act:'1.375',tdee:1700,deficit:'500',fastHrs:'16',winStart:'12:00',chipsWk:2,sweetsWk:3,chipKcal:150,sweetKcal:200,fastStart:null};
+const DR={water:{n:'Water',kcal:0,caf:0,ml:240},
+ tea:{n:'Tea',kcal:2,caf:47,ml:240,am:1,fact:'Plain tea (no sugar) is a great morning drink — it hydrates, has less caffeine than coffee, and won\'t break your fast.'},
+ juice:{n:'Fruit juice',kcal:110,caf:0,ml:240,sweet:1,am:1,fact:'Fruit juice has vitamins but almost no fibre, so its sugar hits fast. Whole fruit keeps you fuller — try to keep juice to one small glass a day.'},
+ mdl:{n:'Mango Dragonfruit Lemonade (grande)',kcal:140,caf:50,ml:470,sweet:1,am:1,fact:'This is a Starbucks Refresher, not a tea — its caffeine (~45–50 mg in a grande) comes from green coffee extract. A grande has about 30 g of sugar, close to a full day\'s recommended added sugar. A tall, or the non-lemonade version, cuts the sugar.'},
+ wcm:{n:'White Chocolate Mocha (grande)',kcal:430,caf:150,ml:470,sweet:1,am:1,fact:'A grande White Chocolate Mocha with whipped cream has about 430 kcal and over 50 g of sugar — more than a full day\'s recommended added sugar. Ask for fewer pumps, no whip or a tall to cut it a lot.'},
+ kk:{n:'Kape Kastila (16 oz)',kcal:250,caf:130,ml:470,sweet:1,am:1,fact:'Kape Kastila (Spanish latte) is espresso with milk sweetened with condensed milk — two shots is about 130 mg caffeine, and the condensed milk makes it a sweet drink. Less sweet or a smaller size helps your deficit.'},
+ coffee:{n:'Brewed coffee',kcal:5,caf:95,ml:240},c3:{n:'3-in-1 coffee',kcal:90,caf:60,ml:180},
+ milktea:{n:'Milk tea',kcal:300,caf:40,ml:470,sweet:1},soda:{n:'Soda (can)',kcal:140,caf:30,ml:330,sweet:1}};
+const FOODS=[['Rice (1 cup)',200,'ok','Breakfast & bread'],['Brown rice (1 cup)',215,'good','Breakfast & bread'],['Pandesal (2 pcs)',240,'ok','Breakfast & bread'],['Wheat bread (2 slices)',140,'good','Breakfast & bread'],['Chicken sandwich (wheat)',350,'good','Breakfast & bread'],['Tuna sandwich (wheat)',360,'ok','Breakfast & bread'],['Egg sandwich (wheat)',320,'ok','Breakfast & bread'],['Oatmeal',150,'good','Breakfast & bread'],['Overnight oats',300,'good','Breakfast & bread'],['Boiled egg',78,'good','Breakfast & bread'],['Fried egg',90,'ok','Breakfast & bread'],['Sweet potato (1 medium)',115,'good','Breakfast & bread'],['Corned beef (½ can)',250,'ok','Breakfast & bread'],['Greek yogurt',130,'good','Breakfast & bread'],['Banana',105,'good','Fruits'],['Apple',95,'good','Fruits'],['Orange',62,'good','Fruits'],['Grapes (1 cup)',104,'good','Fruits'],['Watermelon (2 cups)',90,'good','Fruits'],['Avocado (½)',120,'good','Fruits'],['Mango (1 cup)',100,'good','Fruits'],['Papaya (1 cup)',62,'good','Fruits'],['Pineapple (1 cup)',82,'good','Fruits'],['Guava',37,'good','Fruits'],['Pear',100,'good','Fruits'],['Strawberries (1 cup)',50,'good','Fruits'],['Chicken adobo',350,'ok','Meals'],['Sinigang na baboy',300,'ok','Meals'],['Tinola',250,'good','Meals'],['Grilled fish',230,'good','Meals'],['Ginisang gulay',150,'good','Meals'],['Salad with dressing',180,'good','Meals'],['Pancit canton (homemade/resto)',420,'ok','Meals'],['Xiao long bao (5 pcs)',300,'ok','Din Tai Fung'],['Xiao long bao (10 pcs)',600,'ok','Din Tai Fung'],['Noodles with spicy sauce',450,'ok','Din Tai Fung'],['Noodles with sesame sauce',550,'ok','Din Tai Fung'],['Pork dumplings (5 pcs)',300,'ok','Din Tai Fung'],['Spicy wontons (4 pcs)',260,'ok','Din Tai Fung'],['Lucky Me Pancit Canton (80 g pack)',370,'bad','Fast food & fried'],['Fried chicken (1 pc)',320,'bad','Fast food & fried'],['Tapsilog',700,'bad','Fast food & fried'],['Longsilog',750,'bad','Fast food & fried'],['Instant noodles',380,'bad','Fast food & fried'],['Burger',500,'bad','Fast food & fried'],['Fries (medium)',360,'bad','Fast food & fried'],['Pizza (2 slices)',570,'bad','Fast food & fried'],['Lechon kawali',550,'bad','Fast food & fried']];
+const COFFEE_FACTS=['Up to about 400 mg of caffeine a day (around 4 cups of brewed coffee) is considered safe for most healthy adults.',
+ 'Coffee still counts toward your fluids — for regular drinkers its mild diuretic effect is small — but plain water is the better base.',
+ 'Caffeine stays in your body for hours (a half-life of about 5 hours), so an afternoon coffee can still affect your sleep.',
+ 'Black coffee won\'t break your fast. Milk, sugar and creamer add calories that do.',
+ 'A cup of brewed coffee has roughly 80–100 mg of caffeine; a shot of espresso about 60–65 mg.',
+ '3-in-1 coffee packs usually contain a couple of teaspoons of sugar each — check the label.',
+ 'Mild headaches and tiredness are common signs you\'re low on fluids, not that you need more coffee.'];
+const RL={good:'Healthy',ok:'In moderation',bad:'Unhealthy'};
+
+let S={...DEF},days={},view=key(new Date()),tab='drinks',per='week',col=null,ai=null,dbReady=false;
+try{const c=JSON.parse(localStorage.getItem('ht-cache')||'null');if(c){S={...DEF,...c.S};days=c.days||{}}}catch(e){}
+try{tab=localStorage.getItem('ht-tab')||'drinks'}catch(e){}
+
+const blank=()=>({fl:[],chips:0,sweets:0,foods:[],fasts:[]});
+const day=k=>days[k]||blank();
+const dirty=new Set();let saveT=null,saving=false;
+function cache(){try{localStorage.setItem('ht-cache',JSON.stringify({S,days}))}catch(e){}}
+function mark(id){dirty.add(id);cache();clearTimeout(saveT);saveT=setTimeout(flush,700)}
+async function flush(){
+  if(!col){setSync(dbReady?'':'Saved on this device · works offline');return}
+  if(saving)return;saving=true;setSync('Saving…');
+  try{while(dirty.size){const id=[...dirty][0];dirty.delete(id);const body=id==='settings'?S:(days[id.slice(2)]||blank());await col.doc(id).set(JSON.parse(JSON.stringify(body)))}setSync('All changes saved')}
+  catch(e){setSync(e&&e.code==='quota_exceeded'?'Storage is full — older days need clearing':'Couldn\'t sync — kept on this device for now')}
+  saving=false;if(dirty.size)flush();
+}
+function mut(k,fn){const d=days[k]||(days[k]=blank());fn(d);mark('d-'+k);render()}
+function setS(p){Object.assign(S,p);mark('settings');render()}
+function setSync(t){$('sync').textContent=t}
+
+function calc(d){
+  let ml=0,caf=0,dk=0,sug=0;for(const f of d.fl){ml+=f.ml;const t=DR[f.k]||DR.water,r=f.ml/t.ml;caf+=t.caf*r;dk+=t.kcal*r;if(t.sweet)sug++}
+  const fk=d.foods.reduce((a,f)=>a+(+f.kcal||0),0);
+  const kcal=fk+dk+d.chips*S.chipKcal+d.sweets*S.sweetKcal;
+  const fastH=d.fasts.reduce((a,f)=>a+f.h,0),nf=d.foods.length;
+  const good=d.foods.filter(f=>f.rate==='good').length,bad=d.foods.filter(f=>f.rate==='bad').length;
+  const tgt=target(),has=d.fl.length||nf||d.chips||d.sweets||d.fasts.length;
+  const sW=Math.min(1,ml/S.goalMl)*30;
+  let sK=0;if(nf){if(kcal<floorK())sK=8;else if(kcal<=tgt*1.05)sK=20;else if(kcal<=S.tdee)sK=12;else sK=Math.max(0,12-(kcal-S.tdee)/50)}
+  const sQ=nf?((good+0.5*(nf-good-bad))/nf)*10:0;
+  const sJ=Math.max(0,20-7*d.chips-5*(d.sweets+sug));
+  const sF=Math.min(1,fastH/(+S.fastHrs))*20;
+  return {ml,caf,kcal,sweetsAll:d.sweets+sug,sug,fastH,nf,good,bad,has,parts:[sW,sK,sQ,sJ,sF],score:Math.round(sW+sK+sQ+sJ+sF)};
+}
+const floorK=()=>S.sex==='m'?1500:1200;
+const target=()=>Math.max(floorK(),S.tdee-(+S.deficit));
+const sum=(ks,f)=>ks.reduce((a,k)=>a+f(day(k),k),0);
+
+/* ---------- band ---------- */
+function renderBand(){
+  const d=day(view),c=calc(d),t=key(new Date());
+  $('dTitle').textContent=view===t?'Today':fromKey(view).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  $('next').disabled=view>=t;
+  $('flBig').innerHTML=fmt(c.ml)+' <small>ml · '+(c.ml/OZ).toFixed(0)+' oz</small>';
+  const p=c.ml/S.goalMl,left=Math.max(0,S.goalMl-c.ml);
+  $('flPill').textContent=p>=1?'Goal reached — well hydrated':p>=.75?'Almost there':p>=.4?'Halfway-ish, keep sipping':c.ml?'Not enough yet':'Let\'s start drinking';
+  $('flSub').textContent=p>=1?fmt(c.ml)+' of '+fmt(S.goalMl)+' ml':fmt(left)+' ml to go ≈ '+(left/(S.tumOz*OZ)).toFixed(1)+' tumblers';
+  const y=190-Math.min(1,p)*156;$('wl').setAttribute('transform','translate(0,'+y+')');
+  $('qa').innerHTML=`<button data-q="mug">+ Mug · ${S.mugOz} oz</button><button data-q="tum">+ Tumbler · ${S.tumOz} oz</button><button data-q="glass" class="alt">+ Glass · 8 oz</button><button data-q="coffee" class="alt">+ Coffee</button>`;
+}
+function addFl(k,ml,src){mut(view,d=>d.fl.push({k,ml:Math.round(ml),at:nowHM(),src:src||''}));if(DR[k].caf||DR[k].fact)coffeeToast(k)}
+function coffeeToast(k){
+  const c=calc(day(view)),f=DR[k].fact||COFFEE_FACTS[Math.floor(Math.random()*COFFEE_FACTS.length)];
+  let w='';if(c.caf>400)w=`<div class="note warn">Warning: about ${fmt(c.caf)} mg caffeine today — over the ~400 mg daily limit. Switch to water for the rest of the day.</div>`;
+  else if(c.caf>=300)w=`<div class="note mid">Heads up: about ${fmt(c.caf)} mg caffeine so far. One more cup puts you near the limit.</div>`;
+  if(DR[k].caf&&new Date().getHours()>=14)w+=`<div class="note mid">It's past 2 PM — caffeine now may make it harder to sleep tonight.</div>`;
+  $('tH').textContent=DR[k].n+' logged';
+  $('tB').innerHTML=`${DR[k].caf||DR[k].sweet?'<div class="note">Reminder: follow it with a glass of water (about 250 ml).</div>':''}<p style="margin:8px 0 0"><b>Did you know?</b> ${esc(f)}</p>${w}`;
+  $('toast').style.display='block';clearTimeout(coffeeToast.t);coffeeToast.t=setTimeout(()=>$('toast').style.display='none',12000);
+}
+
+/* ---------- drinks & snacks ---------- */
+function renderDrinks(){
+  const d=day(view),c=calc(d),wk=weekKeys(view),mk=monthKeys(view);
+  const btn=([k,t])=>`<button data-dr="${k}">${esc(t.n)} · ${t.ml} ml</button>`,E=Object.entries(DR).filter(([k])=>k!=='water');
+  $('otherDr').innerHTML='<p class="mute" style="margin:0;flex-basis:100%">Morning</p>'+E.filter(([,t])=>t.am).map(btn).join('')+'<p class="mute" style="margin:6px 0 0;flex-basis:100%">Others</p>'+E.filter(([,t])=>!t.am).map(btn).join('');
+  if(!$('cK').options.length)$('cK').innerHTML=Object.entries(DR).map(([k,t])=>`<option value="${k}">${t.n}</option>`).join('');
+  $('drList').innerHTML=d.fl.length?d.fl.map((f,i)=>`<li><span class="n">${esc((DR[f.k]||DR.water).n)}${f.src?' · '+esc(f.src):''}</span><span class="t">${fmt(f.ml)} ml · ${m2hm(hm2m(f.at))}</span><button class="x" data-dfl="${i}" aria-label="Remove">×</button></li>`).join(''):'<li class="mute">Nothing logged yet. Use the buttons up top.</li>';
+  const cups=d.fl.filter(f=>DR[f.k]&&DR[f.k].caf).length,pc=Math.min(100,c.caf/4);
+  let msg=!cups?'<div class="note ok">No caffeine yet today.</div>':c.caf>400?`<div class="note warn">Over the limit: about ${fmt(c.caf)} mg. Stop caffeine for today and drink water.</div>`:c.caf>=300?`<div class="note mid">About ${fmt(c.caf)} mg — close to the 400 mg limit.</div>`:`<div class="note ok">About ${fmt(c.caf)} mg — within the safe range.</div>`;
+  const waterAfter=cups&&d.fl.filter(f=>f.k==='water').reduce((a,f)=>a+f.ml,0)<cups*250;
+  $('cafBox').innerHTML=`<div class="row" style="align-items:center"><div class="big" style="font-size:36px;flex:0 0 auto">${fmt(c.caf)}<small> mg</small></div><div class="mute">${cups} caffeinated drink${cups===1?'':'s'} · limit 400 mg</div></div><div class="bar" style="margin-top:8px"><i style="width:${pc}%;background:${c.caf>400?'var(--coral)':c.caf>=300?'var(--amber)':'var(--water2)'}"></i></div>${msg}${waterAfter?'<div class="note mid">Reminder: match each coffee with a glass of water — you\'re behind on that today.</div>':''}<p class="mute" style="margin:10px 0 0">${esc(COFFEE_FACTS[fromKey(view).getDate()%COFFEE_FACTS.length])}</p>`;
+  $('chV').textContent=d.chips;$('swV').textContent=c.sweetsAll;
+  const wc=sum(wk,x=>x.chips),ws=sum(wk,x=>calc(x).sweetsAll),mc=sum(mk,x=>x.chips),ms=sum(mk,x=>calc(x).sweetsAll);
+  const jd=mk.filter(k=>{const x=day(k);return x.chips||calc(x).sweetsAll}).length;
+  const lim=(v,l,what)=>v>l?`<div class="note warn">This week: ${v} ${what} — over your limit of ${l}. Junk food is high in salt, fat and sugar; try fruit, nuts or popcorn instead.</div>`:v===l&&v?`<div class="note mid">This week: ${v} ${what} — you've hit your limit of ${l}.</div>`:`<div class="note ok">This week: ${v} of ${l} ${what}.</div>`;
+  $('chNote').innerHTML=lim(wc,S.chipsWk,'packs')+`<p class="mute" style="margin:8px 0 0">This month: ${mc} packs · junk food on ${jd} day${jd===1?'':'s'}.</p>`;
+  $('swNote').innerHTML=(c.sug?`<p class="mute" style="margin:6px 0 0">Includes ${c.sug} sugary drink${c.sug>1?'s':''}.</p>`:'')+lim(ws,S.sweetsWk,'sweets')+`<p class="mute" style="margin:8px 0 0">This month: ${ms} sweets.</p>`;
+}
+
+/* ---------- meals ---------- */
+function inWin(at){const ws=hm2m(S.winStart),len=(24-S.fastHrs)*60;return ((hm2m(at)-ws)%1440+1440)%1440<len}
+function renderMeals(){
+  const d=day(view),c=calc(d),tg=target();
+  $('kBig').innerHTML=fmt(c.kcal)+' <small style="font-size:16px;font-weight:500">of '+fmt(tg)+' kcal</small>';
+  $('kSub').textContent=(c.kcal<=tg?fmt(tg-c.kcal)+' kcal left for your deficit':fmt(c.kcal-tg)+' kcal over target')+' · maintenance '+fmt(S.tdee);
+  $('kBar').style.width=Math.min(100,c.kcal/tg*100)+'%';$('kBar').style.background=c.kcal>S.tdee?'var(--coral)':c.kcal>tg*1.05?'var(--amber)':'var(--leaf)';
+  let kn;if(!c.nf)kn='<div class="note">Log your meals to see if you\'re on track.</div>';
+  else if(c.kcal<floorK())kn=`<div class="note mid">Not enough yet: under ${fmt(floorK())} kcal is hard to keep up and can leave you short on nutrients. If the day is done, add a balanced meal or snack.</div>`;
+  else if(c.kcal<=tg*1.05)kn='<div class="note ok">On track — enough food and still in your deficit.</div>';
+  else if(c.kcal<=S.tdee)kn='<div class="note mid">Above your deficit target, but still under maintenance.</div>';
+  else kn='<div class="note warn">Over maintenance today — no deficit. Tomorrow\'s a new day.</div>';
+  $('kNote').innerHTML=kn;
+  const junk=d.chips+c.sweetsAll;
+  let q='';if(c.nf){const share=c.good/c.nf;q=share>=.6&&c.bad<=1&&junk<=1?`<div class="note ok">Mostly healthy: ${c.good} of ${c.nf} foods were healthy choices.</div>`:c.bad>c.good||c.bad>=3?`<div class="note warn">Mostly unhealthy today: ${c.bad} unhealthy item${c.bad>1?'s':''}${junk?' plus '+junk+' junk snack'+(junk>1?'s':''):''}. Add vegetables, fruit or lean protein next meal.</div>`:`<div class="note mid">Mixed day: ${c.good} healthy, ${c.nf-c.good-c.bad} in moderation, ${c.bad} unhealthy.</div>`}
+  $('qNote').innerHTML=q;
+  $('aiDay').hidden=!ai||!c.nf;
+  if(!$('fAt').value)$('fAt').value=nowHM();
+  $('quick').innerHTML=[...new Set(FOODS.map(f=>f[3]))].map(g=>`<p class="mute" style="margin:8px 0 0;flex-basis:100%">${g}</p>`+FOODS.map((f,i)=>[f,i]).filter(([f])=>f[3]===g).map(([f,i])=>`<button data-qf="${i}">${esc(f[0])} · ${f[1]}</button>`).join('')).join('');
+  $('foodDl').innerHTML=FOODS.map(f=>`<option value="${esc(f[0])}">`).join('');
+  const meals=['Breakfast','Lunch','Dinner','Snack'];
+  $('fList').innerHTML=c.nf?meals.map(m=>{const it=d.foods.map((f,i)=>[f,i]).filter(([f])=>f.meal===m);if(!it.length)return'';
+    return `<p style="margin:10px 0 0;font-weight:600">${m} · ${fmt(it.reduce((a,[f])=>a+(+f.kcal||0),0))} kcal</p><ul class="list">`+it.map(([f,i])=>`<li><span class="n">${esc(f.name)}${inWin(f.at)?'':' <span class="tag ok">outside eating window</span>'}</span><span class="tag ${esc(f.rate)}">${RL[f.rate]||''}</span><span class="t">${fmt(f.kcal)} kcal · ${m2hm(hm2m(f.at))}</span><button class="x" data-dfo="${i}" aria-label="Remove">×</button></li>`).join('')+'</ul>'}).join(''):'<p class="mute">No food logged for this day.</p>';
+}
+function addFood(name,kcal,rate){if(!name.trim())return;const meal=$('fMeal').value,at=$('fAt').value||nowHM();mut(view,d=>d.foods.push({name:name.trim().slice(0,80),kcal:Math.max(0,Math.round(+kcal||0)),rate,meal,at}))}
+
+/* ---------- fasting ---------- */
+function renderFast(){
+  const now=Date.now(),goal=+S.fastHrs,ws=hm2m(S.winStart),len=(24-goal)*60,nm=new Date().getHours()*60+new Date().getMinutes();
+  if(S.fastStart){const el=now-new Date(S.fastStart).getTime(),p=el/(goal*3600e3),endAt=new Date(new Date(S.fastStart).getTime()+goal*3600e3);
+    $('fsHead').textContent='Fasting now';$('fsBig').textContent=dur(el);
+    $('fsSub').textContent=p>=1?'Goal of '+goal+'h reached — you can eat now. End your fast when you have your first meal.':'Goal '+goal+'h · you can eat at '+endAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(endAt.getDate()!==new Date().getDate()?' tomorrow':'')+' ('+dur(endAt-now)+' to go)';
+    $('fsBar').style.width=Math.min(100,p*100)+'%';$('fsBtn').textContent='End fast';
+  }else{$('fsHead').textContent='Not fasting';$('fsBig').textContent='Eating';$('fsSub').textContent='Tap Start fast after your last meal.';$('fsBar').style.width='0%';$('fsBtn').textContent='Start fast'}
+  const inside=((nm-ws)%1440+1440)%1440<len,toOpen=((ws-nm)%1440+1440)%1440,toClose=len-((nm-ws)%1440+1440)%1440;
+  $('winBox').innerHTML=`<div class="big" style="font-size:30px">${m2hm(ws)} – ${m2hm(ws+len)}</div><p class="mute" style="margin:4px 0 0">${goal}:${24-goal} plan · fast from ${m2hm(ws+len)} until ${m2hm(ws)}</p>
+   <div class="note ${inside?'ok':'mid'}">${inside?'Eating window is open — closes in '+dur(toClose*60000)+'.':'Eating window opens in '+dur(toOpen*60000)+'. Water, black coffee and plain tea are fine meanwhile.'}</div>
+   <p class="mute" style="margin:10px 0 0">Suggested meals: first meal ~${m2hm(ws)}, second ~${m2hm(ws+Math.round(len/2))}, last by ${m2hm(ws+len-30)}.</p>`;
+  const t=key(new Date()),wk=weekKeys(view),mk=monthKeys(view);
+  const cnt=ks=>ks.reduce((a,k)=>a+day(k).fasts.length,0),done=ks=>ks.reduce((a,k)=>a+day(k).fasts.filter(f=>f.h>=goal).length,0);
+  const allH=mk.flatMap(k=>day(k).fasts.map(f=>f.h));
+  $('fsTiles').innerHTML=[[cnt([view]),view===t?'fasts today':'fasts this day'],[done(wk)+'/'+cnt(wk),'hit goal this week'],[done(mk)+'/'+cnt(mk),'hit goal this month'],[allH.length?(allH.reduce((a,b)=>a+b,0)/allH.length).toFixed(1)+'h':'—','average fast this month']].map(([b,s])=>`<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
+  const rec=Object.keys(days).sort().reverse().flatMap(k=>day(k).fasts.map((f,i)=>({...f,k,i}))).slice(0,10);
+  $('fsList').innerHTML=rec.length?rec.map(f=>`<li><span class="n">${fromKey(f.k).toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${new Date(f.s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} → ${new Date(f.e).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span><span class="tag ${f.h>=goal?'good':'ok'}">${f.h.toFixed(1)}h</span><button class="x" data-dfs="${f.k}|${f.i}" aria-label="Remove">×</button></li>`).join(''):'<li class="mute">No fasts logged yet.</li>';
+}
+function logFast(s,e){const h=(e-s)/3600e3;if(!(h>0&&h<72))return false;mut(key(e),d=>d.fasts.push({s:new Date(s).toISOString(),e:new Date(e).toISOString(),h:Math.round(h*10)/10}));return true}
+
+/* ---------- dashboard ---------- */
+function renderDash(){
+  [...$('per').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===per));
+  const ks=per==='day'?[view]:per==='week'?weekKeys(view):monthKeys(view),t=key(new Date());
+  const live=ks.filter(k=>k<=t),cs=live.map(k=>calc(day(k))),logged=cs.filter(c=>c.has),n=logged.length;
+  const lbl=per==='day'?fromKey(view).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):per==='week'?'Week of '+fromKey(ks[0]).toLocaleDateString('en-US',{month:'short',day:'numeric'}):fromKey(view).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const avg=n?Math.round(logged.reduce((a,c)=>a+c.score,0)/n):0;
+  $('dhTitle').textContent=lbl;
+  const v=$('verdict');v.className='note '+(n?avg>=70?'ok':avg>=45?'mid':'warn':'');
+  v.textContent=!n?'Nothing logged for this period yet.':(avg>=70?'Doing great':avg>=45?'Doing okay — room to improve':'A tough stretch')+' — average score '+avg+'/100 over '+n+' logged day'+(n>1?'s':'')+'.';
+  const S2=f=>cs.reduce((a,c)=>a+f(c),0),fm=cs.filter(c=>c.nf);
+  const chips=live.reduce((a,k)=>a+day(k).chips,0),sw=S2(c=>c.sweetsAll),jd=live.filter(k=>day(k).chips||calc(day(k)).sweetsAll).length;
+  const tiles=per==='day'?[[avg,'score /100'],[fmt(cs[0]?.ml||0)+' ml','fluids'],[fmt(cs[0]?.kcal||0),'kcal eaten'],[chips+' · '+sw,'chips · sweets'],[(cs[0]?.fastH||0).toFixed(1)+'h','fasted']]
+   :[[avg||'—','avg score /100'],[n?fmt(S2(c=>c.ml)/n)+' ml':'—','avg fluids / day'],[cs.filter(c=>c.ml>=S.goalMl).length+'/'+live.length,'days fluid goal met'],[fm.length?fmt(fm.reduce((a,c)=>a+c.kcal,0)/fm.length):'—','avg kcal (logged days)'],[fm.filter(c=>c.kcal>=floorK()&&c.kcal<=target()*1.05).length+'/'+fm.length,'days in deficit range'],[chips,'chips packs'],[sw,'sweets'],[jd,'junk food days'],[live.reduce((a,k)=>a+day(k).fasts.filter(f=>f.h>=+S.fastHrs).length,0),'fasts hit goal']];
+  $('dTiles').innerHTML=tiles.map(([b,s])=>`<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
+  if(per==='day'){const c=cs[0]||calc(blank()),names=[['Fluids',30],['Calories',20],['Food quality',10],['Junk food',20],['Fasting',20]];
+    $('chTitle').textContent='Score breakdown';
+    $('chart').innerHTML=names.map(([nm,mx],i)=>`<div style="margin:8px 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>${nm}</span><span class="mute" style="flex:0 0 auto">${Math.round(c.parts[i])}/${mx}</span></div><div class="bar"><i style="width:${c.parts[i]/mx*100}%"></i></div></div>`).join('');
+  }else{$('chTitle').textContent='Daily score';
+    const col=s=>s>=70?'var(--leaf)':s>=45?'var(--amber)':'var(--coral)';
+    $('chart').innerHTML=`<div class="cols">${ks.map(k=>{const c=calc(day(k));return `<div title="${k}: ${c.has?c.score:'no data'}"><i style="height:${c.has?Math.max(2,c.score):0}%;background:${c.has?col(c.score):'transparent'}"></i></div>`}).join('')}</div><div class="xl">${ks.map((k,i)=>`<span>${per==='week'?fromKey(k).toLocaleDateString('en-US',{weekday:'short'}).slice(0,2):(i%5===0?fromKey(k).getDate():'')}</span>`).join('')}</div>`}
+  const mk=monthKeys(view),off=(fromKey(mk[0]).getDay()+6)%7;
+  $('cal').innerHTML='<div class="cal">'+['M','T','W','T','F','S','S'].map(x=>`<div class="h">${x}</div>`).join('')+'<div style="background:none"></div>'.repeat(off)+mk.map(k=>{const x=day(k),j=x.chips+calc(x).sweetsAll;return `<div style="${j?`background:color-mix(in srgb,var(--coral) ${Math.min(90,25+j*20)}%,transparent);color:${j>2?'#fff':'inherit'}`:''}" title="${k}">${j||fromKey(k).getDate()}</div>`}).join('')+'</div>';
+  const base=fromKey(view),ms=[...Array(6)].map((_,i)=>new Date(base.getFullYear(),base.getMonth()-5+i,1)).map(m=>{const ks=monthKeys(key(m)).filter(k=>k<=t),cc=ks.map(k=>calc(day(k))).filter(c=>c.has);return {m,n:cc.length,s:cc.length?Math.round(cc.reduce((a,c)=>a+c.score,0)/cc.length):null,j:ks.reduce((a,k)=>a+day(k).chips+calc(day(k)).sweetsAll,0)}});
+  const withD=ms.filter(x=>x.s!==null),worst=withD.length>1?withD.reduce((a,b)=>b.s<a.s?b:a):null;
+  $('months').innerHTML=ms.map(x=>`<div class="mrow${x===worst?' worst':''}"><b>${x.m.toLocaleDateString('en-US',{month:'short',year:'2-digit'})}</b><div class="bar"><i style="width:${x.s||0}%;background:${x.s===null?'transparent':x.s>=70?'var(--leaf)':x.s>=45?'var(--amber)':'var(--coral)'}"></i></div><span class="mute" style="text-align:right">${x.s??'—'}</span></div>`).join('')+(worst?`<div class="note warn">Toughest month: ${worst.m.toLocaleDateString('en-US',{month:'long'})} (avg ${worst.s}/100, ${worst.j} junk snacks).</div>`:'<p class="mute">Log a few weeks to compare months.</p>');
+}
+
+/* ---------- settings ---------- */
+const SF={sMug:'mugOz',sTum:'tumOz',sGoal:'goalMl',sSex:'sex',sAge:'age',sHt:'ht',sWt:'wt',sAct:'act',sTdee:'tdee',sDef:'deficit',sFh:'fastHrs',sWs:'winStart',sCw:'chipsWk',sSw:'sweetsWk',sCk:'chipKcal',sSk:'sweetKcal'};
+const TXT=new Set(['sex','act','deficit','fastHrs','winStart']);
+function renderSet(){for(const [id,k] of Object.entries(SF)){const el=$(id);if(document.activeElement!==el)el.value=S[k]}
+  const raw=S.tdee-(+S.deficit);$('sTarget').innerHTML=`Daily target: <b>${fmt(target())} kcal</b>`+(raw<floorK()?` — capped at ${fmt(floorK())} kcal, the usual minimum without medical supervision.`:'')}
+
+function render(){renderBand();
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  ['drinks','meals','fast','dash','set'].forEach(s=>$(s).hidden=s!==tab);
+  if(tab==='drinks')renderDrinks();else if(tab==='meals')renderMeals();else if(tab==='fast')renderFast();else if(tab==='dash')renderDash();else renderSet()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  if(ds.t){tab=ds.t;try{localStorage.setItem('ht-tab',tab)}catch(x){}render()}
+  else if(ds.q){if(ds.q==='mug')addFl('water',S.mugOz*OZ,'mug');else if(ds.q==='tum')addFl('water',S.tumOz*OZ,'tumbler');else if(ds.q==='glass')addFl('water',240,'glass');else addFl('coffee',240)}
+  else if(ds.dr)addFl(ds.dr,DR[ds.dr].ml);
+  else if(ds.dfl)mut(view,d=>d.fl.splice(+ds.dfl,1));
+  else if(ds.dfo)mut(view,d=>d.foods.splice(+ds.dfo,1));
+  else if(ds.dfs){const [k,i]=ds.dfs.split('|');mut(k,d=>d.fasts.splice(+i,1))}
+  else if(ds.qf){const f=FOODS[+ds.qf];addFood(f[0],f[1],f[2])}
+  else if(ds.p){per=ds.p;render()}
+});
+$('prev').onclick=()=>{view=addDays(view,-1);$('fAt').value='';render()};
+$('next').onclick=()=>{if(view<key(new Date()))view=addDays(view,1);$('fAt').value='';render()};
+$('today').onclick=()=>{view=key(new Date());render()};
+$('cAdd').onclick=()=>{const ml=+$('cMl').value;if(ml>0&&ml<5000){addFl($('cK').value,ml);$('cMl').value=''}};
+$('chP').onclick=()=>mut(view,d=>d.chips++);$('chM').onclick=()=>mut(view,d=>d.chips=Math.max(0,d.chips-1));
+$('swP').onclick=()=>mut(view,d=>d.sweets++);
+$('swM').onclick=()=>{const d=day(view);if(d.sweets>0)mut(view,x=>x.sweets--);else{const i=d.fl.map(f=>!!(DR[f.k]&&DR[f.k].sweet)).lastIndexOf(true);if(i>=0)mut(view,x=>x.fl.splice(i,1))}};
+$('fAdd').onclick=()=>{addFood($('fName').value,$('fKcal').value,$('fRate').value);$('fName').value='';$('fKcal').value='';$('estOut').innerHTML=''};
+$('fName').addEventListener('change',()=>{const f=FOODS.find(x=>x[0]===$('fName').value);if(f){$('fKcal').value=f[1];$('fRate').value=f[2]}});
+$('tX').onclick=()=>$('toast').style.display='none';
+$('fsBtn').onclick=()=>{if(S.fastStart){const s=new Date(S.fastStart),e=new Date();S.fastStart=null;mark('settings');if(!logFast(s,e))render()}else setS({fastStart:new Date().toISOString()})};
+$('fsSetStart').onclick=()=>{const v=$('fsStartAt').value;if(!v)return;const d=new Date(v);if(d<=new Date())setS({fastStart:d.toISOString()})};
+$('pfAdd').onclick=()=>{const s=new Date($('pfS').value),e=new Date($('pfE').value);if(logFast(s,e)){$('pfS').value='';$('pfE').value=''}};
+for(const [id,k] of Object.entries(SF))$(id).addEventListener('change',()=>{let v=$(id).value;if(!TXT.has(k)){v=+v;if(!(v>0))return}setS({[k]:v})});
+$('sCalc').onclick=()=>{const b=10*S.wt+6.25*S.ht-5*S.age+(S.sex==='m'?5:-161);setS({tdee:Math.round(b*(+S.act)/10)*10})};
+
+/* ---------- Claude helpers ---------- */
+$('aiEst').onclick=async()=>{const name=$('fName').value.trim();if(!name)return;const b=$('aiEst');b.disabled=true;b.textContent='Estimating…';
+  try{const r=await ai.json(`Estimate the calories for one typical serving of this food, as eaten in the Philippines: "${name.slice(0,120)}". Reply with JSON only: {"kcal": number, "rating": "good"|"ok"|"bad", "note": "one short sentence on why it's healthy or not"}. good = nutritious, mostly whole foods; ok = fine in moderation; bad = fried, highly processed or very sugary.`,{modelTier:'quick'});
+    if(r&&r.kcal>=0){$('fKcal').value=Math.round(r.kcal);if(RL[r.rating])$('fRate').value=r.rating;const n=document.createElement('div');n.className='note';n.textContent=(r.note||'')+' (Estimate — adjust if your portion differs.)';$('estOut').replaceChildren(n)}}
+  catch(e){$('estOut').innerHTML='<div class="note mid">Couldn\'t estimate right now. Enter calories manually.</div>'}
+  b.disabled=false;b.textContent='Estimate with Claude'};
+$('aiDay').onclick=async()=>{const d=day(view),c=calc(d),b=$('aiDay');b.disabled=true;b.textContent='Reviewing…';
+  const foods=d.foods.map(f=>`${f.meal} ${f.at}: ${f.name} (~${f.kcal} kcal)`).join('; ');
+  try{const r=await ai.json(`Review one day of eating for someone doing a calorie deficit and ${S.fastHrs}:${24-S.fastHrs} intermittent fasting. Calorie target ${target()} kcal, maintenance ${S.tdee}. Foods: ${foods}. Also: ${d.chips} packs of chips, ${c.sweetsAll} sweets, ${Math.round(c.ml)} ml fluids (goal ${S.goalMl}). Total about ${Math.round(c.kcal)} kcal. Reply with JSON only: {"verdict":"healthy"|"mixed"|"unhealthy","enough":"too little"|"on target"|"too much","summary":"2 short sentences","tips":["up to 3 short, practical tips"]}. Be encouraging and never suggest eating below ${floorK()} kcal.`,{modelTier:'quick'});
+    const box=document.createElement('div');box.className='note '+(r.verdict==='healthy'?'ok':r.verdict==='unhealthy'?'warn':'mid');
+    const h=document.createElement('b');h.textContent=(r.verdict||'').replace(/^./,x=>x.toUpperCase())+' · '+(r.enough||'');const p=document.createElement('p');p.style.margin='6px 0';p.textContent=r.summary||'';
+    const ul=document.createElement('ul');ul.style.margin='0';ul.style.paddingLeft='18px';(Array.isArray(r.tips)?r.tips:[]).slice(0,3).forEach(t=>{const li=document.createElement('li');li.textContent=String(t);ul.appendChild(li)});
+    box.append(h,p,ul);$('aiDayOut').replaceChildren(box)}
+  catch(e){$('aiDayOut').innerHTML='<div class="note mid">Couldn\'t get a review right now. Try again in a bit.</div>'}
+  b.disabled=false;b.textContent='Review my day with Claude'};
+
+
+$('bkOut').onclick=()=>{const b=new Blob([JSON.stringify({app:'daily-health-tracker',version:'1.0.0',exported:new Date().toISOString(),S,days},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='health-tracker-backup-'+key(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('bkMsg').innerHTML='<div class="note ok">Backup downloaded.</div>'};
+$('bkIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||typeof j.days!=='object')throw 0;const n=Object.keys(j.days).length;S={...DEF,...(j.S||{})};days={};for(const [k,v] of Object.entries(j.days))if(/^\d{4}-\d{2}-\d{2}$/.test(k))days[k]={...blank(),...v};cache();render();$('bkMsg').innerHTML='<div class="note ok">Restored '+n+' day'+(n===1?'':'s')+' of data.</div>'}catch(x){$('bkMsg').innerHTML='<div class="note warn">That file isn\'t a Health Tracker backup.</div>'}e.target.value=''};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* ---------- storage ---------- */
+render();setInterval(()=>{if(tab==='fast')renderFast()},30000);
+(async()=>{
+  if(!window.claude||!window.claude.use){setSync('Saved on this device · works offline');return}
+  try{ai=await window.claude.use('sample');if(ai){$('aiEst').hidden=false;render()}}catch(e){ai=null}
+  let db=null,uid=null;try{db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}catch(e){}
+  if(!db||!uid){dbReady=true;setSync('Saved on this device · works offline');return}
+  col=db.collection('data/users/'+uid);
+  const timer=setTimeout(()=>setSync('Can\'t reach your saved data yet — showing this device\'s copy'),10000);let first=true;
+  col.onSnapshot(snap=>{
+    for(const doc of snap.docs){if(dirty.has(doc.id))continue;const v=JSON.parse(JSON.stringify(doc.data()||{}));
+      if(doc.id==='settings')S={...DEF,...v};else if(doc.id.startsWith('d-'))days[doc.id.slice(2)]={...blank(),...v}}
+    if(!snap.metadata.fromCache){clearTimeout(timer);
+      if(first&&snap.empty){Object.keys(days).forEach(k=>dirty.add('d-'+k));dirty.add('settings');flush()}
+      first=false;if(!dirty.size&&!saving)setSync('Synced · your data follows you across devices')}
+    cache();render()},
+  e=>{clearTimeout(timer);col=null;setSync('Sync stopped — saving on this device only')});
+})();
+}
+</script>
+</body></html>
